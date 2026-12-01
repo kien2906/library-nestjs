@@ -34,7 +34,7 @@ import { BorrowBooksModule } from './borrow_books/borrow_books.module.js';
         logging: true,  // tự động chạy log sql query chỉ dùng ở loc/dev
 
 
-        // ssl: {},
+         ssl: {},
 
       }),
     }),
