@@ -5,9 +5,10 @@ import { UpdateBorrowBookDto } from './dto/update-borrow_book.dto.js';
 import { BorrowBook } from './entities/borrow_book.entity.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth-guard.js';
 import { Role } from '../auth/decorators/roles.decorator.js';
-import { Roles } from '../common/role.enum.js';
+import { Roles } from '../common/enum/role.enum.js';
 import { RolesGuard } from '../auth/guards/role.guard.js';
 import { ReturnBorrowDTO } from './dto/return-borrow_book.dto.js';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('borrow-books')
 export class BorrowBooksController {
@@ -16,9 +17,10 @@ export class BorrowBooksController {
 
   @Get()
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
   getAllBorrowBooks(@Req() req: any) {
-
     const userId = req.user.id
+
     return this.borrowBooksService.getAllBorrowBooks(userId);
   }
 
@@ -26,6 +28,7 @@ export class BorrowBooksController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.USER)
   create(@Req() req: any, @Body() createBorrowBookDto: CreateBorrowBookDto) {
     const user = req.user
@@ -39,10 +42,11 @@ export class BorrowBooksController {
   //   return this.borrowBooksService.findAll();
   // }
 
-  
+
   //Api Admin duyệt sách
   @Patch(':id/approve')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN, Roles.LIBRARIAN)
   update(@Param('id', ParseUUIDPipe) id: string) {
     return this.borrowBooksService.approveBorrow(id)
@@ -52,6 +56,7 @@ export class BorrowBooksController {
 
   @Patch(':id/reject')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN, Roles.LIBRARIAN)
   reject(@Param('id', ParseUUIDPipe) id: string) {
     return this.borrowBooksService.rejectBorrow(id)
@@ -60,12 +65,16 @@ export class BorrowBooksController {
 
   @Patch(':id/return')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN, Roles.LIBRARIAN)
   return(@Param('id', ParseUUIDPipe) id: string, @Body() returnBorrowdto: ReturnBorrowDTO) {
     return this.borrowBooksService.returnBorrow(id, returnBorrowdto)
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @Role(Roles.ADMIN)
   remove(@Param('id') id: string) {
     return this.borrowBooksService.remove(+id);
   }

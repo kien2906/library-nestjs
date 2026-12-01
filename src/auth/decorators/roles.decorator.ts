@@ -1,5 +1,5 @@
 import { SetMetadata } from "@nestjs/common"
-import { Roles } from "../../common/role.enum.js"
+import { Roles } from "../../common/enum/role.enum.js"
 
 
 export const Role_key = "roles"

@@ -22,6 +22,10 @@ export class Book {
   @Column()
   price: number;
 
+
+  @Column({ nullable: true })
+  description: string
+
   @ManyToOne(() => Category, { onDelete: 'SET NULL', nullable: true })
   category: any;
 

@@ -24,7 +24,6 @@ import { BorrowBooksModule } from './borrow_books/borrow_books.module.js';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'mysql',
-
         host: configService.get<string>('DB_HOST'),
         port: configService.get<number>('DB_PORT', 3306),
         username: configService.get<string>('DB_USERNAME'),
@@ -32,9 +31,11 @@ import { BorrowBooksModule } from './borrow_books/borrow_books.module.js';
         database: configService.get<string>('DB_DATABASE'),
         entities: [User, Category, Book, BorrowBook], //chỉ định entity ở đây
         synchronize: true, // tự động tạo bảng từ entity (chỉ dùng ở local)
-        logging: true, // tự động chạy log sql query chỉ dùng ở loc/dev
+        logging: true,  // tự động chạy log sql query chỉ dùng ở loc/dev
 
-        ssl: {},
+
+        // ssl: {},
+
       }),
     }),
     BorrowBooksModule,
