@@ -1,5 +1,5 @@
 import { IsEnum, IsNotEmpty } from "class-validator";
-import { BorrowStatus } from "../../common/borrow-status.js";
+import { BorrowStatus } from "../../common/enum/borrow-status.js";
 
 
 

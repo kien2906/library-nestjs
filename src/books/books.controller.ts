@@ -5,8 +5,9 @@ import { UpdateBookDto } from './dto/update-book.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth-guard.js';
 import { RolesGuard } from '../auth/guards/role.guard.js';
 import { Role } from '../auth/decorators/roles.decorator.js';
-import { Roles } from '../common/role.enum.js';
+import { Roles } from '../common/enum/role.enum.js';
 import { QueryDTO } from './dto/query-book.dto.js';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('books')
 export class BooksController {
@@ -14,6 +15,7 @@ export class BooksController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   create(@Body() createBookDto: CreateBookDto) {
     return this.booksService.create(createBookDto);
@@ -31,6 +33,7 @@ export class BooksController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   update(@Param('id', ParseUUIDPipe) id: string, @Body() updateBookDto: UpdateBookDto) {
     return this.booksService.update(id, updateBookDto);
@@ -38,6 +41,7 @@ export class BooksController {
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.booksService.remove(id);
