@@ -7,7 +7,8 @@ import {
 } from 'typeorm';
 import { Category } from '../../categories/entities/category.entity.js';
 import { BorrowBook } from '../../borrow_books/entities/borrow_book.entity.js';
-
+import { Review } from '../../reviews/entities/review.entity.js';
+import type { Relation } from 'typeorm';
 @Entity('books')
 export class Book {
   @PrimaryGeneratedColumn("uuid")
@@ -21,6 +22,15 @@ export class Book {
 
   @Column()
   price: number;
+
+
+  @Column({
+    type: 'varchar',
+    nullable: true
+  })
+  avatar: string | null;
+  @OneToMany(() => Review, (review) => review.book)
+  reviews: Relation<Review[]>;
 
 
   @Column({ nullable: true })
