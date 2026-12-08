@@ -101,11 +101,41 @@ export class BorrowBooksService {
     })
   }
 
+  async getAllBorrowOfUser(userId: any) {
+
+    const exist = await this.userRepository.findOne({
+      where: {
+        id: userId
+      }
+    })
+
+    if (!exist) {
+      throw new NotFoundException("User not found")
+    }
+
+    const getAll = await this.borrowBook.find({
+      where: {
+        status: BorrowStatus.APPROVED,
+        user: {
+          id: userId
+        }
+      },
+      relations: {
+        book: true,
+      },
+      order: {
+        borrow_date: "DESC"
+      }
+    })
+
+    return getAll;
+  }
+
   async rejectBorrow(id: string) {
 
     const borrow = await this.borrowBook.findOne({
       where: {
-        id: id
+
       }
     })
 
