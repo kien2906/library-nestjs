@@ -22,6 +22,24 @@ export class BorrowBooksController {
     return this.borrowBooksService.getAllBorrowBooks(userId);
   }
 
+  @Get("my-borrowed-books")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Role(Roles.USER)
+  @ApiBearerAuth('access-token')
+  getAllBorrowOfUser(@Req() req: any) {
+    const userId = req.user.id
+    return this.borrowBooksService.getAllBorrowOfUser(userId);
+  }
+
+
+  @Get("historyOfUser")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Role(Roles.USER)
+  @ApiBearerAuth('access-token')
+  getMyBorrowHistory(@Req() req: any) {
+    const userId = req.user.id
+    return this.borrowBooksService.getMyBorrowHistory(userId);
+  }
 
 
   @Post()

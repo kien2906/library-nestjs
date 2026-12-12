@@ -1,7 +1,7 @@
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity.js';
-import { Book } from '../../books/entities/book.entity.js';
-
+import { BorrowBookDetail } from '../../borrow-book-details/entities/borrow-book-detail.entity.js';
+import type { Relation } from 'typeorm';
 @Entity('borrow_books')
 export class BorrowBook {
   @PrimaryGeneratedColumn('uuid')
@@ -25,6 +25,10 @@ export class BorrowBook {
   @ManyToOne(() => User, (user) => user.borrowBooks)
   user: any;
 
-  @ManyToOne(() => Book, (book) => book.borrowBooks)
-  book: any;
+
+  @OneToMany(
+    () => BorrowBookDetail,
+    (detail) => detail.borrowBook,
+  )
+  details: Relation<BorrowBookDetail[]>;
 }
