@@ -19,10 +19,13 @@ import { Review } from './reviews/entities/review.entity.js';
 import { BorrowBookDetailsModule } from './borrow-book-details/borrow-book-details.module.js';
 import { BorrowBookDetail } from './borrow-book-details/entities/borrow-book-detail.entity.js';
 
+const isProduction = process.env.NODE_ENV === 'production';
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: '.env.development',
+      ignoreEnvFile: isProduction,
     }),
 
     TypeOrmModule.forRootAsync({
@@ -30,7 +33,6 @@ import { BorrowBookDetail } from './borrow-book-details/entities/borrow-book-det
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'mysql',
-
         host: configService.get<string>('DB_HOST'),
         port: configService.get<number>('DB_PORT', 3306),
         username: configService.get<string>('DB_USERNAME'),
@@ -38,16 +40,17 @@ import { BorrowBookDetail } from './borrow-book-details/entities/borrow-book-det
         database: configService.get<string>('DB_DATABASE'),
         entities: [User, Category, Book, BorrowBook,Review,BorrowBookDetail], //chỉ định entity ở đây
         synchronize: true, // tự động tạo bảng từ entity (chỉ dùng ở local)
-        logging: true, // tự động chạy log sql query chỉ dùng ở loc/dev
+        logging: true,  // tự động chạy log sql query chỉ dùng ở loc/dev
+        ssl: configService.get<string>('DB_SSL') === 'true'
+          ? { rejectUnauthorized: false }
+          : undefined,
+
       }),
     }),
     BorrowBooksModule,
     UsersModule,
-
     CategoriesModule,
-
     BooksModule,
-
     AuthModule,
     ChatModule,
     ReviewsModule,

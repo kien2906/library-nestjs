@@ -1,5 +1,5 @@
 import { IsEmail, IsEmpty, IsEnum, IsNotEmpty, IsOptional, IsString } from "class-validator"
-import { Roles } from "../../common/role.enum.js"
+import { Roles } from "../../common/enum/role.enum.js"
 import { Role } from "../../auth/decorators/roles.decorator.js"
 
 

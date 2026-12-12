@@ -24,6 +24,19 @@ export class Book {
   @Column()
   price: number;
 
+
+  @Column({
+    type: 'varchar',
+    nullable: true
+  })
+  avatar: string | null;
+  @OneToMany(() => Review, (review) => review.book)
+  reviews: Relation<Review[]>;
+
+
+  @Column({ nullable: true })
+  description: string
+
   @ManyToOne(() => Category, { onDelete: 'SET NULL', nullable: true })
   category: any;
 

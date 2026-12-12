@@ -3,7 +3,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, UseI
 import { UsersService } from './users.service.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { Role } from '../auth/decorators/roles.decorator.js';
-import { Roles } from '../common/role.enum.js';
+import { Roles } from '../common/enum/role.enum.js';
 import { AuthGuard } from '@nestjs/passport';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth-guard.js';
 import { RolesGuard } from '../auth/guards/role.guard.js';
@@ -16,6 +16,7 @@ import { AdminChangePasswordDto } from './dto/admin.change-password.js';
 import { createAccountByAdmin } from './dto/create-user-by-admin.dto.js';
 import { updateAccountUserByAdminDTO } from './dto/admin.updateAccount.js';
 import { toggleActiceDTO } from './dto/toggle-active.js';
+import { ApiBearerAuth } from '@nestjs/swagger';
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) { }
@@ -25,6 +26,7 @@ export class UsersController {
 
   @Get('profile')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
   getProfile(@Req() req: Request) {
     const user: any = req.user
     return this.usersService.getProfile(user.id);
@@ -32,6 +34,7 @@ export class UsersController {
 
   @Patch('change-password')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
   changesPassword(@Req() req: Request, @Body() changesPassword: ChangePasswordDto) {
     const user: any = req.user
     return this.usersService.changesPassword(user, changesPassword)
@@ -40,6 +43,7 @@ export class UsersController {
 
   @Patch("change-avatar")
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
   @UseInterceptors(FileInterceptor('avatar', {
     storage: diskStorage({
       destination: './uploads/avatar',
@@ -69,6 +73,7 @@ export class UsersController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN, Roles.LIBRARIAN)
   getUserByid(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.getUserId(id)
@@ -76,6 +81,7 @@ export class UsersController {
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN, Roles.LIBRARIAN)
   getUser(@Query('email') email: string, @Query('phone') phone: string, @Query('role') role: string) {
 
@@ -92,6 +98,7 @@ export class UsersController {
 
   @Patch(":id/toggle-change")
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   toggleChangeActive(@Param('id', ParseUUIDPipe) id: string, @Body() toggleActive: toggleActiceDTO) {
     return this.usersService.toggleActive(id, toggleActive)
@@ -99,6 +106,7 @@ export class UsersController {
 
   @Patch('admin/updateUsers/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   @UseInterceptors(FileInterceptor("avatar", {
     storage: diskStorage({
@@ -127,6 +135,7 @@ export class UsersController {
 
   @Patch("admin-change-password")
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   adminChangePassword(@Body() adminChangePassword: AdminChangePasswordDto) {
 
@@ -136,6 +145,7 @@ export class UsersController {
 
   @Post("admin/create-users")
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   createAccountAdmin(@Body() createAccountAdmin: createAccountByAdmin) {
     return this.usersService.createAccountByAdmin(createAccountAdmin)
@@ -143,6 +153,7 @@ export class UsersController {
 
   @Delete(":id")
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   @Role(Roles.ADMIN)
   deleteUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.deleteUserByAdmin(id)

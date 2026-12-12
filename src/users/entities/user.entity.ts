@@ -1,7 +1,8 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { BorrowBook } from '../../borrow_books/entities/borrow_book.entity.js';
 import { IsEmail } from 'class-validator';
-
+import { Review } from '../../reviews/entities/review.entity.js';
+import type { Relation } from 'typeorm';
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -34,6 +35,9 @@ export class User {
   @OneToMany(() => BorrowBook, (borrowBook) => borrowBook.user)
   borrowBooks: BorrowBook[];
 
+
+  @OneToMany(() => Review, (review) => review.user)
+  reviews: Relation<Review[]>;
 
   @Column({ nullable: true })
   avatar: string

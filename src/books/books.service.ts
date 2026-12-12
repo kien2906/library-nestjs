@@ -15,7 +15,7 @@ export class BooksService {
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>
   ) { }
-  async create(createBookDto: CreateBookDto) {
+  async create(createBookDto: CreateBookDto, file : Express.Multer.File) {
     const existsBook = await this.bookRepository.findOne({
       where: {
         name: createBookDto.name
@@ -39,7 +39,8 @@ export class BooksService {
       ...createBookDto,
       createAt: new Date(),
       updateAt: new Date(),
-      category: existCategory
+      category: existCategory,
+      avatar : file ? `/uploads/avatar/${file.filename}` : null
     }
 
     return this.bookRepository.save(book)

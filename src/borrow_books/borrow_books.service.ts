@@ -5,7 +5,7 @@ import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { BorrowBook } from './entities/borrow_book.entity.js';
 import { In, Repository } from 'typeorm';
 import { Book } from '../books/entities/book.entity.js';
-import { BorrowStatus } from '../common/borrow-status.js';
+import { BorrowStatus } from '../common/enum/borrow-status.js';
 import { DataSource } from 'typeorm/browser';
 import { ReturnBorrowDTO } from './dto/return-borrow_book.dto.js';
 import { User } from '../users/entities/user.entity.js';
@@ -233,7 +233,7 @@ export class BorrowBooksService {
 
     const borrow = await this.borrowBook.findOne({
       where: {
-        id: id
+
       }
     })
 

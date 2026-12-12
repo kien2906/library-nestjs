@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { AdminChangePasswordDto } from './dto/admin.change-password.js';
 import { createAccountByAdmin } from './dto/create-user-by-admin.dto.js';
 import { Role } from '../auth/decorators/roles.decorator.js';
-import { Roles } from '../common/role.enum.js';
+import { Roles } from '../common/enum/role.enum.js';
 import { updateAccountUserByAdminDTO } from './dto/admin.updateAccount.js';
 import { toggleActiceDTO } from './dto/toggle-active.js';
 @Injectable()
