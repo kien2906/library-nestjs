@@ -7,10 +7,11 @@ import { BorrowBook } from './entities/borrow_book.entity.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { Book } from '../books/entities/book.entity.js';
 import { User } from '../users/entities/user.entity.js';
+import { BorrowBookDetail } from '../borrow-book-details/entities/borrow-book-detail.entity.js';
 
 
 @Module({
-  imports: [TypeOrmModule.forFeature([BorrowBook, Book,User]), AuthModule],
+  imports: [TypeOrmModule.forFeature([BorrowBook, Book,User,BorrowBookDetail]), AuthModule],
   controllers: [BorrowBooksController],
   providers: [BorrowBooksService],
 })

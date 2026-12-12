@@ -16,6 +16,8 @@ import { ChatGateway } from './chat/chat.gateway.js';
 import { ChatModule } from './chat/chat.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { Review } from './reviews/entities/review.entity.js';
+import { BorrowBookDetailsModule } from './borrow-book-details/borrow-book-details.module.js';
+import { BorrowBookDetail } from './borrow-book-details/entities/borrow-book-detail.entity.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
 @Module({
@@ -36,7 +38,7 @@ const isProduction = process.env.NODE_ENV === 'production';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
-        entities: [User, Category, Book, BorrowBook,Review], //chỉ định entity ở đây
+        entities: [User, Category, Book, BorrowBook,Review,BorrowBookDetail], //chỉ định entity ở đây
         synchronize: true, // tự động tạo bảng từ entity (chỉ dùng ở local)
         logging: true,  // tự động chạy log sql query chỉ dùng ở loc/dev
         ssl: configService.get<string>('DB_SSL') === 'true'
@@ -51,7 +53,8 @@ const isProduction = process.env.NODE_ENV === 'production';
     BooksModule,
     AuthModule,
     ChatModule,
-    ReviewsModule
+    ReviewsModule,
+    BorrowBookDetailsModule
   ],
   controllers: [AppController],
   providers: [AppService],

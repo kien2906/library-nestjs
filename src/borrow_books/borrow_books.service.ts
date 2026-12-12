@@ -10,6 +10,7 @@ import { DataSource } from 'typeorm/browser';
 import { ReturnBorrowDTO } from './dto/return-borrow_book.dto.js';
 import { User } from '../users/entities/user.entity.js';
 import { Roles } from '../common/enum/role.enum.js';
+import { BorrowBookDetail } from '../borrow-book-details/entities/borrow-book-detail.entity.js';
 
 @Injectable()
 export class BorrowBooksService {
@@ -21,51 +22,125 @@ export class BorrowBooksService {
     private readonly bookRepository: Repository<Book>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectRepository(BorrowBookDetail)
+    private readonly borrowBookDetailRepository: Repository<BorrowBookDetail>,
     @InjectDataSource()
     private readonly dataSoucre: DataSource
   ) { }
 
   async create(userId: any, createBorrowBookDto: CreateBorrowBookDto) {
 
-    const book = await this.bookRepository.findOne({
-      where: {
-        id: createBorrowBookDto.bookId
+    const queryRunner = this.dataSoucre.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+
+    try {
+      // Bước 1: Kiểm tra User
+      const user = await queryRunner.manager.findOne(User, {
+        where: {
+          id: userId
+        }
+      })
+      if (!user) {
+        throw new NotFoundException('User not found');
       }
-    })
 
-    if (!book) {
-      throw new BadRequestException('Book not found');
-    }
+      const bookIds = createBorrowBookDto.details.map(b => b.bookId)
 
-    if (book.availableNumber < 1) {
-      throw new BadRequestException('Book not available');
-    }
+      // Bước 3: Kiểm tra trùng sách
+      if (new Set(bookIds).size !== bookIds.length) {
+        throw new BadRequestException('Duplicate book');
+      }
 
-    const existsBorrow = await this.borrowBook.findOne({
-      where: {
-        user: { id: userId },
-        book: { id: createBorrowBookDto.bookId },
-        status: In([BorrowStatus.PENDING, BorrowStatus.APPROVED])
+      const book = await queryRunner.manager.find(Book, {
+        where: {
+          id: In(bookIds)
+        }
+      })
+
+
+      if (book.length !== bookIds.length) {
+        throw new NotFoundException('Some books not found');
+      }
+
+      for (const detail of createBorrowBookDto.details) {
+
+        const existBook = book.find(
+          (p) => p.id === detail.bookId
+        );
+
+
+        if (!existBook || existBook.availableNumber < detail.quantity) {
+          throw new BadRequestException(
+            `Book ${detail.bookId} is not available`
+          );
+        }
 
       }
-    })
-    if (existsBorrow) {
-      throw new BadRequestException('Book is already borrowed');
-    }
 
 
-    const createBorrow = this.borrowBook.create({
-      user: { id: userId },
-      book: { id: createBorrowBookDto.bookId },
-      borrow_date: new Date(),
-      expectReturnDate: new Date(new Date().setDate(new Date().getDate() + 14)),
-      penalty_money: book.price,
-      status: BorrowStatus.PENDING,
+      const borrowBook = queryRunner.manager.create(BorrowBook, {
+        user: user,
+        borrow_date: new Date(),
+        expectReturnDate: new Date(
+          Date.now() + 14 * 24 * 60 * 60 * 1000,
+        ),
+        penalty_money: 0,
+        status: BorrowStatus.PENDING,
+      });
 
-    })
-    await this.borrowBook.save(createBorrow)
-    return {
-      message: "Create Borrow Book successfully"
+      const savedBorrow = await queryRunner.manager.save(
+        BorrowBook,
+        borrowBook,
+      );
+
+      const borrowDetails = createBorrowBookDto.details.map((detail) => {
+        const existBook = book.find(
+          (item) => item.id === detail.bookId
+        );
+
+
+        return queryRunner.manager.create(BorrowBookDetail, {
+          borrowBook: savedBorrow,
+          book: existBook!,
+          quantity: detail.quantity,
+        });
+
+      });
+
+
+      await queryRunner.manager.save(
+        BorrowBookDetail,
+        borrowDetails,
+      );
+
+
+
+      await queryRunner.commitTransaction();
+
+      return {
+        message: 'Create Borrow Book successfully',
+        data: {
+          id: savedBorrow.id,
+          borrow_date: savedBorrow.borrow_date,
+          expectReturnDate: savedBorrow.expectReturnDate,
+          penalty_money: savedBorrow.penalty_money,
+          status: savedBorrow.status,
+          details: borrowDetails.map((detail) => ({
+            id: detail.id,
+            quantity: detail.quantity,
+            bookId: detail.book.id,
+          })),
+        },
+      };
+
+
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
     }
 
   }
@@ -94,7 +169,9 @@ export class BorrowBooksService {
 
     return await this.borrowBook.find({
       relations: {
-        book: true,
+        details: {
+          book: true
+        }
 
       }
 
@@ -118,17 +195,38 @@ export class BorrowBooksService {
         status: BorrowStatus.APPROVED,
         user: {
           id: userId
-        }
+        },
+
       },
+
       relations: {
-        book: true,
-      },
-      order: {
-        borrow_date: "DESC"
+        details: {
+          book: true
+        }
       }
+
     })
 
     return getAll;
+  }
+  async getMyBorrowHistory(userId: string) {
+    const borrowBooks = await this.borrowBook.find({
+      where: {
+        user: {
+          id: userId,
+        },
+      },
+      relations: {
+        details: {
+          book: true,
+        },
+      },
+      order: {
+        borrow_date: 'DESC',
+      },
+    });
+
+    return borrowBooks
   }
 
   async rejectBorrow(id: string) {
@@ -166,32 +264,45 @@ export class BorrowBooksService {
           id: id
         },
         relations: {
-          book: true
+          user: true,
+          details: {
+            book: true,
+          }
         }
       })
 
+
       if (!borrowBook) {
-        throw new BadRequestException("Borrow not found")
+        throw new NotFoundException("Borrow not found");
       }
 
       if (borrowBook.status !== BorrowStatus.APPROVED) {
         throw new BadRequestException("Borrow not in APPROVED status");
       }
 
-      const book = borrowBook.book
-      if (!book) {
-        throw new BadRequestException("Book not found")
+
+      for (const detail of borrowBook.details) {
+        if (!detail.book) {
+          throw new NotFoundException("Book not found");
+        }
       }
       // trả sách
       if (returnBorrowdto.status === BorrowStatus.RETURNED) {
-        book.availableNumber += 1;
 
-        await queryRunner.manager.save(book);
+        for (const detail of borrowBook.details) {
+          detail.book.availableNumber += detail.quantity;
 
-        borrowBook.returnDate = new Date();
+          await queryRunner.manager.save(Book, detail.book);
+
+
+
+
+        }
+
         borrowBook.status = BorrowStatus.RETURNED;
+        borrowBook.returnDate = new Date()
 
-        await queryRunner.manager.save(borrowBook);
+        await queryRunner.manager.save(BorrowBook, borrowBook);
       }
 
       if (returnBorrowdto.status === BorrowStatus.MISSED) {
@@ -200,7 +311,21 @@ export class BorrowBooksService {
         await queryRunner.manager.save(borrowBook)
       }
       await queryRunner.commitTransaction()
-      return borrowBook
+      return {
+        message: 'Return Borrow Book successfully',
+        data: {
+          id: borrowBook.id,
+          borrow_date: borrowBook.borrow_date,
+          expectReturnDate: borrowBook.expectReturnDate,
+          returnDate: borrowBook.returnDate,
+          status: borrowBook.status,
+          details: borrowBook.details.map((detail) => ({
+            id: detail.id,
+            quantity: detail.quantity,
+            bookId: detail.book.id,
+          })),
+        },
+      };
 
     } catch (error) {
       await queryRunner.rollbackTransaction()
@@ -223,7 +348,9 @@ export class BorrowBooksService {
       const borrowBook = await queryRunner.manager.findOne(BorrowBook, {
         where: { id },
         relations: {
-          book: true
+          details: {
+            book: true
+          }
         }
       })
 
@@ -236,20 +363,25 @@ export class BorrowBooksService {
         throw new BadRequestException("Borrow is not in PEDING status")
       }
 
-      const book = borrowBook.book
+      for (const detail of borrowBook.details) {
+        if (!detail.book) {
+          throw new NotFoundException('Book not found');
+        }
 
-
-      if (!book) {
-        throw new BadRequestException("Book not found")
+        if (detail.book.availableNumber < detail.quantity) {
+          throw new BadRequestException(
+            `Book ${detail.book.name} is not available in sufficient quantity`,
+          );
+        }
       }
 
-      if (book.availableNumber < 1) {
-        throw new BadRequestException("Book not available")
+
+      for (const detail of borrowBook.details) {
+        detail.book.availableNumber -= detail.quantity;
+
+        await queryRunner.manager.save(Book, detail.book);
       }
 
-      // update quanity
-      book.availableNumber = book.availableNumber - 1
-      await queryRunner.manager.save(book)
 
       borrowBook.status = BorrowStatus.APPROVED;
       await queryRunner.manager.save(borrowBook);

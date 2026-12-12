@@ -5,9 +5,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Book } from './entities/book.entity.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { Category } from '../categories/entities/category.entity.js';
+import { BorrowBookDetail } from '../borrow-book-details/entities/borrow-book-detail.entity.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Book,Category],), AuthModule],
+  imports: [TypeOrmModule.forFeature([Book,Category,BorrowBookDetail],), AuthModule],
   controllers: [BooksController],
   providers: [BooksService],
 })
